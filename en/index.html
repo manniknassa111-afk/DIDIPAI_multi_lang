@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DIDIPAI — Presale</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0c10;--card:#1b1d27;--accent:#6c5ce7;--accent2:#ffb86b;--text:#e6eef8}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+.header{padding:18px;background:linear-gradient(90deg,rgba(108,92,231,0.12),rgba(255,184,107,0.05));display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;gap:12px;align-items:center}
+.logo-mark{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#061226}
+.brand{font-weight:800;font-size:18px}
+.nav{display:flex;gap:12px;align-items:center}
+.nav a{color:var(--text);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600;opacity:0.95}
+.container{max-width:1100px;margin:28px auto;padding:20px}
+.grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+.card{background:var(--card);padding:20px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 20px 60px rgba(2,6,23,0.6);transition:transform .3s}
+.card:hover{transform:translateY(-6px)}
+.button{background:linear-gradient(90deg,var(--accent),var(--accent2));border:none;color:#071028;padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:700}
+.small{color:rgba(255,255,255,0.72);font-size:13px}
+.input{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--text);font-size:16px}
+.footer{margin-top:26px;text-align:center;color:rgba(255,255,255,0.6);padding:18px}
+.progress{height:16px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+.progress>div{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 800ms ease}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.6);z-index:999}
+.modal .box{background:var(--card);padding:20px;border-radius:12px;min-width:260px;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:1fr} .nav{display:none}}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="logo"><div class="logo-mark">D</div><div class="brand">DIDIPAI</div></div>
+  <nav class="nav">
+    <a href="index.html">Home</a>
+    <a href="about.html">About</a>
+    <a href="roadmap.html">Roadmap</a>
+    <a href="token.html">Token</a>
+    <a href="whitepaper.html">Whitepaper</a>
+  <a href="../index.html">RU</a></nav>
+  <div style="display:flex;gap:10px;align-items:center">
+    <div id="walletAddress" class="small">Не подключен</div>
+    <button id="connectBtn" class="button">Connect</button>
+  </div>
+</header>
+
+<main class="container">
+  <div class="grid">
+    <section class="card">
+      <h2>Buy DIDI</h2>
+      <p class="small">1 BNB = <span id="rateDisplay">—</span> DIDI</p>
+
+      <label class="small">BNB Amount</label>
+      <input id="bnbInput" class="input" type="number" step="0.001" placeholder="0.05" />
+
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <button id="buyBtn" class="button" style="flex:1">Купить</button>
+        <button id="maxBtn" class="button" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text)">Max</button>
+      </div>
+
+      <p class="small" style="margin-top:10px">You will receive: <span id="didiCalc">—</span> DIDI</p>
+      <div style="margin-top:10px" class="small">Token balance: <span id="userTokenBalance">—</span></div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <div class="small">Presale Contract</div>
+        <div style="font-weight:800">0x22253069F569aAa07f285fb7629F2c615380Fe76</div>
+
+        <div style="margin-top:12px" class="small">Sold</div>
+        <div style="font-size:20px;font-weight:700" id="soldAmount">—</div>
+        <div class="progress" style="margin-top:8px"><div id="progressFill"></div></div>
+        <div style="margin-top:8px" class="small">Cap: <span id="capAmount">—</span></div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div class="small">Admin</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <button id="refreshBtn" class="button" style="background:transparent;border:1px solid rgba(255,255,255,0.06)">Refresh</button>
+          
+          
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="footer">© 2025 DIDIPAI — Presale</footer>
+</main>
+
+<div class="modal" id="modal"><div class="box"><div id="modalContent">...</div></div></div>
+
+<!-- Web3 -->
+<script src="https://cdn.jsdelivr.net/npm/web3/dist/web3.min.js"></script>
+<script>
+/* ========== CONFIG ========== */
+const PRESALE_ADDRESS = '0x22253069F569aAa07f285fb7629F2c615380Fe76';
+const TOKEN_ADDRESS = '0xeE992C5e008CEd3357953d020d422C5FC826C494';
+
+const PRESALE_ABI = [
+  {"inputs":[{"internalType":"address","name":"tokenAddress","type":"address"}],"stateMutability":"nonpayable","type":"constructor"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"buyer","type":"address"},{"indexed":false,"internalType":"uint256","name":"amountBNB","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"amountTokens","type":"uint256"}],"name":"TokensPurchased","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"unsoldTokensBurned","type":"uint256"}],"name":"PresaleEnded","type":"event"},
+  {"inputs":[],"name":"buyTokens","outputs":[],"stateMutability":"payable","type":"function"},
+  {"inputs":[],"name":"endPresale","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[],"name":"isActive","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"presaleCap","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"rate","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_rate","type":"uint256"}],"name":"setRate","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[],"name":"token","outputs":[{"internalType":"contract IERC20","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"totalSold","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"address payable","name":"to","type":"address"}],"name":"withdrawBNB","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"stateMutability":"payable","type":"receive"}
+];
+
+let web3, signerAddr, presaleContract;
+const $ = id => document.getElementById(id);
+
+function showModal(txt){ $('modalContent').innerText = txt; document.getElementById('modal').style.display = 'flex'; }
+function hideModal(){ document.getElementById('modal').style.display = 'none'; }
+
+/* ========== Wallet ========== */
+async function connectWallet(){
+  try{
+    if(!window.ethereum){ alert('Установите MetaMask'); return; }
+    await ethereum.request({ method:'eth_requestAccounts' });
+    web3 = new Web3(window.ethereum);
+    const accs = await web3.eth.getAccounts(); signerAddr = accs[0];
+    $('walletAddress').innerText = signerAddr.slice(0,6)+'...'+signerAddr.slice(-4);
+    presaleContract = new web3.eth.Contract(PRESALE_ABI, PRESALE_ADDRESS);
+    await refreshAll();
+  }catch(e){ console.error(e); showModal('Ошибка подключения'); setTimeout(hideModal,1200); }
+}
+
+/* ========== Refresh data ========== */
+async function refreshAll(){
+  try{
+    if(!presaleContract) return;
+    const r = await presaleContract.methods.rate().call();
+    $('rateDisplay').innerText = r;
+    const sold = await presaleContract.methods.totalSold().call();
+    $('soldAmount').innerText = (sold/1e18).toLocaleString();
+    const cap = await presaleContract.methods.presaleCap().call();
+    $('capAmount').innerText = (cap/1e18).toLocaleString();
+    const percent = Math.min(100,(parseFloat(sold)/parseFloat(cap))*100);
+    $('progressFill').style.width = percent+'%';
+    // update user token balance
+    const ERC20_ABI = [{"constant":true,"inputs":[{"name":"owner","type":"address"}],"name":"balanceOf","outputs":[{"name":"balance","type":"uint256"}],"type":"function"}];
+    const token = new web3.eth.Contract(ERC20_ABI, TOKEN_ADDRESS);
+    if(signerAddr){ const bal = await token.methods.balanceOf(signerAddr).call(); $('userTokenBalance').innerText = (bal/1e18).toFixed(3); }
+  }catch(e){ console.warn(e); }
+}
+
+/* ========== Buy ========== */
+async function buy(){
+  try{
+    if(!signerAddr) return alert('Подключите кошелек');
+    const amountBNB = parseFloat($('bnbInput').value);
+    if(!amountBNB || amountBNB <= 0) return alert('Введите сумму BNB');
+    const value = web3.utils.toWei(amountBNB.toString(),'ether');
+    showModal('Подпишите транзакцию в кошельке');
+    try{
+      await presaleContract.methods.buyTokens().send({ from: signerAddr, value });
+      showModal('Покупка успешна!');
+      await refreshAll();
+      setTimeout(hideModal,1200);
+    }catch(e){
+      console.error(e);
+      showModal('Tx failed: '+(e.message||e));
+      setTimeout(hideModal,2000);
+    }
+  }catch(e){ console.error(e); }
+}
+
+/* ========== Admin actions ========== */
+async function withdrawBNB(){ try{ if(!presaleContract) return; await presaleContract.methods.withdrawBNB(signerAddr).send({ from: signerAddr }); showModal('Withdraw called'); setTimeout(hideModal,1200); }catch(e){ showModal('Withdraw failed'); setTimeout(hideModal,1200); } }
+async function endPresale(){ try{ if(!presaleContract) return; await presaleContract.methods.endPresale().send({ from: signerAddr }); showModal('Presale ended'); await refreshAll(); setTimeout(hideModal,1200); }catch(e){ showModal('End failed'); setTimeout(hideModal,1200);} }
+
+document.getElementById('connectBtn').addEventListener('click', connectWallet);
+document.getElementById('buyBtn').addEventListener('click', buy);
+document.getElementById('refreshBtn').addEventListener('click', refreshAll);
+document.getElementById('withdrawBtn').addEventListener('click', withdrawBNB);
+document.getElementById('endBtn').addEventListener('click', endPresale);
+document.getElementById('maxBtn').addEventListener('click', ()=>{ $('bnbInput').value='0.05'; $('didiCalc').innerText = (parseFloat($('rateDisplay').innerText)||0)*0.05; });
+$('bnbInput').addEventListener('input', ()=>{ const b = parseFloat($('bnbInput').value||0); const r = parseFloat($('rateDisplay').innerText||0); $('didiCalc').innerText = (b*r).toFixed(2); });
+
+</script>
+</body>
+</html>
